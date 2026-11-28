@@ -1,7 +1,7 @@
 from typing import Optional
 
 from loguru import logger
-from PySide6.QtCore import QObject, QThread
+from PySide6.QtCore import QObject, QThread, Signal
 
 from app_blocker.appBlockerBackend import AppBlockerBackend
 from app_blocker.backendFactory import get_app_blocker_backend
@@ -38,6 +38,19 @@ class AppBlockerWorker(QThread):
                 live.add(pid)
             signaled = live
             self._sleep_scan_interval()
+
+
+class InstalledAppsWorker(QThread):
+    fetchCompleted = Signal(list)
+
+    def run(self) -> None:
+        try:
+            installed_apps = get_app_blocker_backend().list_installed_apps()
+        except Exception as e:
+            # a failed fetch means we keep the previous fetch
+            logger.warning(f"installed apps enumeration failed: {e}")
+            return
+        self.fetchCompleted.emit(installed_apps)
 
 
 class AppBlockerManager(QObject):

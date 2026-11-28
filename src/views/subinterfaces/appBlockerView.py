@@ -4,6 +4,8 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QAbstractItemView, QWidget
 from qfluentwidgets import FluentIcon, InfoBar, InfoBarPosition, ToolTipFilter, ToolTipPosition
 
+from app_blocker.appBlockerBackend import InstalledApp
+from app_blocker.appBlockerManager import InstalledAppsWorker
 from app_blocker.backendFactory import get_app_blocker_backend
 from models.appListModel import AppListModel
 from models.dbTables import BlocklistApp
@@ -37,6 +39,20 @@ class AppBlockerView(Ui_AppBlockView, QWidget):
         self.blockedAppsListView.setItemDelegate(AppListItemDelegate(self.blockedAppsListView))
         self.blockedAppsListView.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.blockedAppsListView.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+
+        self.installedApps = []
+        self.installedAppsWorker: InstalledAppsWorker | None = None
+
+    def fetchInstalledApps(self) -> None:
+        # only run one worker at once
+        if self.installedAppsWorker is not None and self.installedAppsWorker.isRunning():
+            return
+        self.installedAppsWorker = InstalledAppsWorker(self)
+        self.installedAppsWorker.fetchCompleted.connect(self.onFetchCompleted)
+        self.installedAppsWorker.start()
+
+    def onFetchCompleted(self, installed_apps: list[InstalledApp]) -> None:
+        self.installedApps = installed_apps
 
     def onCurrentWorkspaceChanged(self) -> None:
         self.appListModel.load_data()
@@ -81,10 +97,8 @@ class AppBlockerView(Ui_AppBlockView, QWidget):
             logger.debug("No current workspace selected, not opening the app picker")
             return
 
-        installed_apps = get_app_blocker_backend().list_installed_apps()
-
         blocked_targets = {app.app_path for app in self.appListModel.apps}
-        dialog = BlockAppDialog(blocked_targets, installed_apps, self.window())
+        dialog = BlockAppDialog(blocked_targets, self.installedApps, self.window())
 
         if not dialog.exec():
             return

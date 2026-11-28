@@ -548,6 +548,12 @@ class MainWindow(KoncentroFluentWindow):
             lambda: self.handle_app_blocker_settings_change()
         )
         self.stackedWidget.mousePressEvent = self.onStackedWidgetClicked
+        # cache installed apps when switching to app blocker view as fetching installed apps takes time
+        self.stackedWidget.currentChanged.connect(
+            lambda index: self.app_blocker_interface.fetchInstalledApps()
+            if self.stackedWidget.widget(index) is self.app_blocker_interface
+            else None
+        )
         self.settings_interface.proxy_port_card.valueChanged.connect(self.update_proxy_port)
 
         self.task_interface.todoTasksList.model().currentTaskChangedSignal.connect(
