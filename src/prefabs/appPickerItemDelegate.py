@@ -182,7 +182,7 @@ class AppPickerItemDelegate(ListItemDelegate):
 
     def _paintKindBadge(self, painter: QPainter, rect: QRect, kind: AppKind) -> None:
         c = 255 if isDarkTheme() else 0
-        self._paintBadge(painter, rect, kind.value.capitalize(), QColor(c, c, c, 31), QColor(c, c, c, 155))
+        self._paintBadge(painter, rect, kind.value, QColor(c, c, c, 31), QColor(c, c, c, 155))
 
     def _paintBlockedBadge(self, painter: QPainter, rect: QRect) -> None:
         color = themeColor()
@@ -200,7 +200,7 @@ class AppPickerItemDelegate(ListItemDelegate):
 
         self._paintIcon(painter, self._getIconRect(option), item.app)
 
-        badge_word = "Blocked" if item.already_blocked else item.app.kind.value.capitalize()
+        badge_word = "Blocked" if item.already_blocked else item.app.kind.value
         text_rect = self._getTextRect(option)
         badge_rect = self._badgeRect(option, badge_word)
         if badge_rect is not None:
