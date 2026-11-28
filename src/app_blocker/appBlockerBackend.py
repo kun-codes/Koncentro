@@ -12,6 +12,8 @@ class AppKind(StrEnum):
     FLATPAK = "flatpak"
     SNAP = "snap"
     PATH = "path"
+    WIN32 = "Win32"
+    MICROSOFT_STORE = "Microsoft Store"
 
 
 class InstalledApp:
