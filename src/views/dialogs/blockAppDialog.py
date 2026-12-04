@@ -112,6 +112,9 @@ class BlockAppDialog(MessageBoxBase):
         # in the edge case when Koncentro is in a flatpak and the host linux distro doesnt have /usr/bin
         # most likely the file picker will fallback to the home directory
         start_dir = str(Path.home())
+        if platform == "darwin" and Path("/Applications").is_dir():
+            # the standard install root; a browsed .app bundle is still matched by the backend as a bundle target
+            start_dir = "/Applications"
         if platform == "linux" and (is_flatpak_sandbox() or Path("/usr/bin").is_dir()):
             start_dir = "/usr/bin"
 
