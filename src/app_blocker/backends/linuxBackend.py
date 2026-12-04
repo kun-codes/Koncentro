@@ -63,7 +63,8 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
             for snap_name, pids in self._running_snaps().items():
                 if snap_name in snap_names:
                     hits += [(f"{self.SNAP_PREFIX}{snap_name}", pid) for pid in pids]
-        return hits
+        # a browsed path target can name the interpreter koncentro itself runs on, so never signal our own pid
+        return [(target, pid) for target, pid in hits if pid != os.getpid()]
 
     def terminate_pid(self, pid: int) -> None:
         try:

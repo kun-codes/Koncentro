@@ -28,8 +28,7 @@ _MANIFEST_NS = "http://schemas.microsoft.com/appx/manifest/foundation/windows10"
 
 # registers every package installed for the current user: `PackageID` + `PackageRootFolder` values
 _REPOSITORY_PACKAGES_KEY = (
-    "Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\"
-    "AppModel\\Repository\\Packages"
+    "Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages"
 )
 
 # executables for uninstalling or updating an app doesnt make sense to include in a blocklist
@@ -87,7 +86,8 @@ class WindowsAppBlockerBackend(AppBlockerBackend):
             if target is not None:
                 hits.append((target, pid))
                 seen_pids.add(pid)
-        return hits
+        # a browsed path target can name the interpreter koncentro itself runs on, so never signal our own pid
+        return [(target, pid) for target, pid in hits if pid != os.getpid()]
 
     def terminate_pid(self, pid: int) -> None:
         # `TerminateProcess` is the only elevation-free kill. No graceful first signal without a window handle
@@ -315,9 +315,7 @@ class WindowsAppBlockerBackend(AppBlockerBackend):
 
         return True, (display_name, logo)
 
-    def _resolve_store_display_name(
-        self, display: Optional[str], package_name: str, package_full_name: str
-    ) -> str:
+    def _resolve_store_display_name(self, display: Optional[str], package_name: str, package_full_name: str) -> str:
         # `SHLoadIndirectString` needs a complete `@{<packageFullName>?ms-resource://...}` reference.
         # Manifests embed one directly or use the full uri form or a bare shorthand
         for raw in (display, package_name):
