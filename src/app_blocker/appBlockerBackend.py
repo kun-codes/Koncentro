@@ -8,12 +8,12 @@ from PySide6.QtGui import QGuiApplication, QIcon, QPixmap
 
 
 class AppKind(StrEnum):
-    NATIVE = "native"
-    FLATPAK = "flatpak"
-    SNAP = "snap"
+    LINUX_NATIVE = "native"
+    LINUX_FLATPAK = "flatpak"
+    LINUX_SNAP = "snap"
     PATH = "path"
-    WIN32 = "Win32"
-    MICROSOFT_STORE = "Microsoft Store"
+    WINDOWS_WIN32 = "Win32"
+    WINDOWS_MICROSOFT_STORE = "Microsoft Store"
     MACOS_APP = "macOS app"
 
 

@@ -148,7 +148,7 @@ class WindowsAppBlockerBackend(AppBlockerBackend):
             if key in apps:
                 continue
             apps[key] = WindowsInstalledApp(
-                app_id=target, app_name=name, target=target, kind=AppKind.WIN32, icon_source=target
+                app_id=target, app_name=name, target=target, kind=AppKind.WINDOWS_WIN32, icon_source=target
             )
         return list(apps.values())
 
@@ -227,7 +227,7 @@ class WindowsAppBlockerBackend(AppBlockerBackend):
                 app_id=family,
                 app_name=display_name,
                 target=f"{self.UWP_PREFIX}{family}",
-                kind=AppKind.MICROSOFT_STORE,
+                kind=AppKind.WINDOWS_MICROSOFT_STORE,
                 icon_source=self._resolve_logo_asset(logo),
             )
         return list(apps.values())

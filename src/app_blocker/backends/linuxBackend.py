@@ -218,7 +218,7 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
                 app_id=desktop_id,
                 app_name=name,
                 target=desktop_id,
-                kind=AppKind.NATIVE,
+                kind=AppKind.LINUX_NATIVE,
                 app_icon_name=self._icon_value_from_map(desktop_files, desktop_id),
             )
             for desktop_id, name in app_rummage_py.installed().items()
@@ -249,7 +249,7 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
                     app_id=app_id,
                     app_name=parts[1].strip(),
                     target=f"{self.FLATPAK_PREFIX}{app_id}",
-                    kind=AppKind.FLATPAK,
+                    kind=AppKind.LINUX_FLATPAK,
                     app_icon_name=self._icon_value_from_map(desktop_files, app_id),
                 )
             )
@@ -278,7 +278,7 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
                     app_id=snap_name,
                     app_name=snap_name,
                     target=f"{self.SNAP_PREFIX}{snap_name}",
-                    kind=AppKind.SNAP,
+                    kind=AppKind.LINUX_SNAP,
                     app_icon_name=self._icon_value_for_snap(snap_name),
                 )
             )
