@@ -14,6 +14,7 @@ class AppKind(StrEnum):
     PATH = "path"
     WIN32 = "Win32"
     MICROSOFT_STORE = "Microsoft Store"
+    MACOS_APP = "macOS app"
 
 
 class InstalledApp:
