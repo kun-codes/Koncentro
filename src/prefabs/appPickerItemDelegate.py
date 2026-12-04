@@ -83,8 +83,6 @@ class AppPickerItemDelegate(ListItemDelegate):
         fill_color = QColor(0, 0, 0, 0)
         if item.checked:
             fill_color = themeColor()
-        elif item.already_blocked:
-            border_color = QColor(255, 255, 255, 60) if isDarkTheme() else QColor(0, 0, 0, 60)
 
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(border_color)
@@ -196,6 +194,9 @@ class AppPickerItemDelegate(ListItemDelegate):
             return
 
         self._paintBackgroundAndIndicator(painter, option, index)
+
+        if item.already_blocked:
+            painter.setOpacity(0.43)
         self._paintCheckbox(painter, option, item)
 
         self._paintIcon(painter, self._getIconRect(option), item.app)
@@ -218,6 +219,8 @@ class AppPickerItemDelegate(ListItemDelegate):
                 self._paintBlockedBadge(painter, badge_rect)
             else:
                 self._paintKindBadge(painter, badge_rect, item.app.kind)
+
+        painter.setOpacity(1.0)
 
     def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:
         size = super().sizeHint(option, index)

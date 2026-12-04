@@ -10,7 +10,7 @@ class AppPickerModelItem:
     def __init__(self, app: InstalledApp, already_blocked: bool) -> None:
         self.app = app
         self.already_blocked = already_blocked
-        self.checked = False
+        self.checked = already_blocked
 
 
 class AppPickerListModel(QAbstractListModel):
@@ -30,7 +30,7 @@ class AppPickerListModel(QAbstractListModel):
 
     def add_checked_app(self, app: InstalledApp, already_blocked: bool = False) -> AppPickerModelItem:
         item = AppPickerModelItem(app, already_blocked)
-        item.checked = not already_blocked
+        item.checked = True
         row = len(self.items)
         self.beginInsertRows(QModelIndex(), row, row)
         self.items.append(item)
@@ -45,7 +45,7 @@ class AppPickerListModel(QAbstractListModel):
         self.dataChanged.emit(index, index)
 
     def checked_apps(self) -> list[InstalledApp]:
-        return [item.app for item in self.items if item.checked]
+        return [item.app for item in self.items if item.checked and not item.already_blocked]
 
     def rowCount(self, parent: Union[QModelIndex, QPersistentModelIndex] = QModelIndex()) -> int:
         return 0 if parent.isValid() else len(self.items)
