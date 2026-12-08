@@ -127,11 +127,15 @@ class BlockAppDialog(MessageBoxBase):
         if any(item.app.target == absolute_path for item in self.appListModel.items):
             return
 
+        # a browsed .exe runs under wine on linux which the backend matches through its wine route
+        kind = AppKind.PATH
+        if platform == "linux" and absolute_path.casefold().endswith(".exe"):
+            kind = AppKind.LINUX_WINE
         browsed_app = InstalledApp(
             app_id=absolute_path,
             app_name=Path(absolute_path).name,
             target=absolute_path,
-            kind=AppKind.PATH,
+            kind=kind,
         )
 
         # show the new item immediately even when a search filter is active

@@ -14,7 +14,7 @@ from xdg import xdg_data_dirs, xdg_data_home
 from app_blocker.appBlockerBackend import AppBlockerBackend, AppKind, InstalledApp
 from utils.checkFlatpakSandbox import is_flatpak_sandbox
 
-# TODO: add support for appimages and check support for windows executables running using wine
+# TODO: add support for appimages
 
 
 class LinuxAppBlockerBackend(AppBlockerBackend):
@@ -48,13 +48,15 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
         ]
 
     def find_blocked_pids(self, targets: set[str]) -> list[tuple[str, int]]:
-        native_ids, paths, flatpak_ids, snap_names = self._group_targets(targets)
+        native_ids, paths, flatpak_ids, snap_names, exe_paths = self._group_targets(targets)
 
         hits: list[tuple[str, int]] = []
         if native_ids:
             hits += self._running_natives(native_ids)
         if paths:
             hits += self._running_by_path(paths)
+        if exe_paths:
+            hits += self._running_wine(exe_paths)
         if flatpak_ids:
             for app_id, pids in self._running_flatpaks().items():
                 if app_id in flatpak_ids:
@@ -74,11 +76,12 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
         except PermissionError:
             logger.warning(f"app blocking: no permission to signal pid {pid}")
 
-    def _group_targets(self, targets: set[str]) -> tuple[set[str], set[str], set[str], set[str]]:
+    def _group_targets(self, targets: set[str]) -> tuple[set[str], set[str], set[str], set[str], set[str]]:
         native_ids: set[str] = set()
         paths: set[str] = set()
         flatpak_ids: set[str] = set()
         snap_names: set[str] = set()
+        exe_paths: set[str] = set()
 
         for target in targets:
             if target.startswith(self.FLATPAK_PREFIX):
@@ -89,12 +92,16 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
                 snap_name = target[len(self.SNAP_PREFIX) :]
                 if snap_name:
                     snap_names.add(snap_name)
+            elif os.path.isabs(target) and self._is_exe_path(target, realpath(target)):
+                # the .exe is not the process executable under wine so exe targets are matched by their wine prefix
+                # and the exe path in the process command line
+                exe_paths.add(target)
             elif os.path.isabs(target):
                 paths.add(target)
             else:
                 native_ids.add(target)
 
-        return native_ids, paths, flatpak_ids, snap_names
+        return native_ids, paths, flatpak_ids, snap_names, exe_paths
 
     def _running_natives(self, native_ids: set[str]) -> list[tuple[str, int]]:
         hits: list[tuple[str, int]] = []
@@ -124,6 +131,35 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
             if exe in exe_to_target:
                 hits.append((exe_to_target[exe], proc.info["pid"]))
         return hits
+
+    def _running_wine(self, targets: set[str]) -> list[tuple[str, int]]:
+        # we identify using the WINEPREFIX and cmdline[0] because the .exe is not the process executable
+        # and run under the shared wine preloader
+        target_by_resolved_path = {realpath(target).casefold(): target for target in targets}
+        hits: list[tuple[str, int]] = []
+        for proc in psutil.process_iter(["pid", "cmdline", "environ"]):
+            prefix = (proc.info["environ"] or {}).get("WINEPREFIX")
+            cmd = proc.info["cmdline"] or []
+            if not prefix or not cmd:
+                continue
+            unix_path = self._windows_to_unix(prefix, cmd[0])
+            if unix_path is None:
+                continue
+            target = target_by_resolved_path.get(realpath(unix_path).casefold())
+            if target is not None:
+                hits.append((target, proc.info["pid"]))
+        return hits
+
+    def _windows_to_unix(self, prefix: str, windows_path: str) -> Optional[str]:
+        # a windows drive letter maps through the prefix's own dosdevices symlinks (c: -> ../drive_c)
+        if len(windows_path) < 4 or windows_path[1] != ":" or windows_path[2] not in "\\/":
+            return None
+        drive = os.path.join(prefix, "dosdevices", windows_path[:2].lower())
+        rest = windows_path[3:].replace("\\", "/")
+        return os.path.join(realpath(drive), rest)
+
+    def _is_exe_path(self, path: str, resolved_path: str = "") -> bool:
+        return path.casefold().endswith(".exe") or resolved_path.casefold().endswith(".exe")
 
     def _flatpak_command(self, *args: str) -> list[str]:
         if is_flatpak_sandbox():
