@@ -14,8 +14,6 @@ from xdg import xdg_data_dirs, xdg_data_home
 from app_blocker.appBlockerBackend import AppBlockerBackend, AppKind, InstalledApp
 from utils.checkFlatpakSandbox import is_flatpak_sandbox
 
-# TODO: add support for appimages
-
 
 class LinuxAppBlockerBackend(AppBlockerBackend):
     FLATPAK_PREFIX = "flatpak:"
@@ -41,20 +39,27 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
         # the desktop file index is built once here and shared read-only by the native and flatpak
         # sources; one listing per applications dir beats per-id exists() probing
         desktop_files = self._desktop_files_by_id()
+        native_names = app_rummage_py.installed()
+        # the appimage Exec paths are parsed once. The natives source skips these ids and the
+        # appimage source lists them
+        appimage_execs = self._appimage_execs_by_id(native_names, desktop_files)
         return [
-            lambda: self._installed_natives(desktop_files),
+            lambda: self._installed_natives(native_names, desktop_files, appimage_execs),
+            lambda: self._installed_appimages(native_names, desktop_files, appimage_execs),
             lambda: self._installed_flatpaks(desktop_files),
             self._installed_snaps,
         ]
 
     def find_blocked_pids(self, targets: set[str]) -> list[tuple[str, int]]:
-        native_ids, paths, flatpak_ids, snap_names, exe_paths = self._group_targets(targets)
+        native_ids, paths, flatpak_ids, snap_names, appimage_paths, exe_paths = self._group_targets(targets)
 
         hits: list[tuple[str, int]] = []
         if native_ids:
             hits += self._running_natives(native_ids)
         if paths:
             hits += self._running_by_path(paths)
+        if appimage_paths:
+            hits += self._running_appimages(appimage_paths)
         if exe_paths:
             hits += self._running_wine(exe_paths)
         if flatpak_ids:
@@ -76,11 +81,12 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
         except PermissionError:
             logger.warning(f"app blocking: no permission to signal pid {pid}")
 
-    def _group_targets(self, targets: set[str]) -> tuple[set[str], set[str], set[str], set[str], set[str]]:
+    def _group_targets(self, targets: set[str]) -> tuple[set[str], set[str], set[str], set[str], set[str], set[str]]:
         native_ids: set[str] = set()
         paths: set[str] = set()
         flatpak_ids: set[str] = set()
         snap_names: set[str] = set()
+        appimage_paths: set[str] = set()
         exe_paths: set[str] = set()
 
         for target in targets:
@@ -92,6 +98,10 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
                 snap_name = target[len(self.SNAP_PREFIX) :]
                 if snap_name:
                     snap_names.add(snap_name)
+            elif os.path.isabs(target) and self._is_appimage_path(target, realpath(target)):
+                # the only process whose exe equals an appimage path is its FUSE daemon so appimage targets are matched
+                # through their runtime's APPIMAGE environment
+                appimage_paths.add(target)
             elif os.path.isabs(target) and self._is_exe_path(target, realpath(target)):
                 # the .exe is not the process executable under wine so exe targets are matched by their wine prefix
                 # and the exe path in the process command line
@@ -101,7 +111,7 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
             else:
                 native_ids.add(target)
 
-        return native_ids, paths, flatpak_ids, snap_names, exe_paths
+        return native_ids, paths, flatpak_ids, snap_names, appimage_paths, exe_paths
 
     def _running_natives(self, native_ids: set[str]) -> list[tuple[str, int]]:
         hits: list[tuple[str, int]] = []
@@ -131,6 +141,22 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
             if exe in exe_to_target:
                 hits.append((exe_to_target[exe], proc.info["pid"]))
         return hits
+
+    def _running_appimages(self, targets: set[str]) -> list[tuple[str, int]]:
+        # the appimage runtime exports APPIMAGE=<file path> in every payload process but not in the
+        # FUSE daemon it forks earlier, so env matching finds the app and never the daemon
+        target_by_resolved_path = {realpath(target): target for target in targets}
+        matched: dict[int, tuple[str, int]] = {}  # pid -> (target, ppid)
+        for proc in psutil.process_iter(["pid", "ppid", "environ"]):
+            target = target_by_resolved_path.get((proc.info["environ"] or {}).get("APPIMAGE", ""))
+            if target is not None:
+                matched[proc.info["pid"]] = (target, proc.info["ppid"])
+        # only the root processes are signaled and helpers that survive their root are picked
+        # up on the next cycle
+        return [(target, pid) for pid, (target, ppid) in matched.items() if ppid not in matched]
+
+    def _is_appimage_path(self, path: str, resolved_path: str = "") -> bool:
+        return path.casefold().endswith(".appimage") or resolved_path.casefold().endswith(".appimage")
 
     def _running_wine(self, targets: set[str]) -> list[tuple[str, int]]:
         # we identify using the WINEPREFIX and cmdline[0] because the .exe is not the process executable
@@ -248,7 +274,9 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
             apps.setdefault(snap_name, []).append(int(entry))
         return apps
 
-    def _installed_natives(self, desktop_files: dict[str, Path]) -> list[InstalledApp]:
+    def _installed_natives(
+        self, native_names: dict[str, str], desktop_files: dict[str, Path], appimage_execs: dict[str, str]
+    ) -> list[InstalledApp]:
         return [
             InstalledApp(
                 app_id=desktop_id,
@@ -257,8 +285,58 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
                 kind=AppKind.LINUX_NATIVE,
                 app_icon_name=self._icon_value_from_map(desktop_files, desktop_id),
             )
-            for desktop_id, name in app_rummage_py.installed().items()
+            for desktop_id, name in native_names.items()
+            if desktop_id not in appimage_execs
         ]
+
+    def _installed_appimages(
+        self, native_names: dict[str, str], desktop_files: dict[str, Path], appimage_execs: dict[str, str]
+    ) -> list[InstalledApp]:
+        return [
+            InstalledApp(
+                app_id=desktop_id,
+                app_name=native_names[desktop_id],
+                target=appimage_execs[desktop_id],
+                kind=AppKind.LINUX_APPIMAGE,
+                app_icon_name=self._icon_value_from_map(desktop_files, desktop_id),
+            )
+            for desktop_id in appimage_execs
+        ]
+
+    def _appimage_execs_by_id(self, native_names: dict[str, str], desktop_files: dict[str, Path]) -> dict[str, str]:
+        execs: dict[str, str] = {}
+        for desktop_id in native_names:
+            desktop_file = desktop_files.get(f"{desktop_id}.desktop")
+            if desktop_file is None:
+                continue
+            exec_value = self._exec_value_from_desktop_file(desktop_file)
+            if exec_value is None:
+                continue
+            resolved = realpath(str(Path(exec_value).expanduser()))
+            if self._is_appimage_path(exec_value, resolved):
+                execs[desktop_id] = resolved
+        return execs
+
+    def _exec_value_from_desktop_file(self, desktop_file: Path) -> Optional[str]:
+        # Exec is the executable followed by arguments and field codes (%u %f ...)
+        try:
+            with open(desktop_file, encoding="utf-8", errors="replace") as fh:
+                for line in fh:
+                    if line.startswith("[") or "=" not in line:
+                        continue
+                    key, val = line.split("=", 1)
+                    if key.strip() != "Exec":
+                        continue
+
+                    if val.startswith('"'):  # the executable itself may be a quoted path
+                        end = val.find('"', 1)
+                        if end > 0:
+                            return val[1:end]
+                    tokens = val.split()
+                    return tokens[0] if tokens else None
+        except OSError:
+            return None
+        return None
 
     def _installed_flatpaks(self, desktop_files: dict[str, Path]) -> list[InstalledApp]:
         try:

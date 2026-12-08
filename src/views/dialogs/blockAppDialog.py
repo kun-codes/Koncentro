@@ -127,10 +127,13 @@ class BlockAppDialog(MessageBoxBase):
         if any(item.app.target == absolute_path for item in self.appListModel.items):
             return
 
-        # a browsed .exe runs under wine on linux which the backend matches through its wine route
+        # a browsed .exe runs under wine on linux and a browsed .appimage runs through the
+        # appimage runtime and each is matched by its own backend route
         kind = AppKind.PATH
         if platform == "linux" and absolute_path.casefold().endswith(".exe"):
             kind = AppKind.LINUX_WINE
+        elif platform == "linux" and absolute_path.casefold().endswith(".appimage"):
+            kind = AppKind.LINUX_APPIMAGE
         browsed_app = InstalledApp(
             app_id=absolute_path,
             app_name=Path(absolute_path).name,

@@ -11,6 +11,7 @@ class AppKind(StrEnum):
     LINUX_NATIVE = "Native"
     LINUX_FLATPAK = "Flatpak"
     LINUX_SNAP = "Snap"
+    LINUX_APPIMAGE = "AppImage"
     LINUX_WINE = "Wine"
     PATH = "path"
     WINDOWS_WIN32 = "Win32"
