@@ -27,7 +27,7 @@ class AppBlockerView(Ui_AppBlockView, QWidget):
     def initWidget(self) -> None:
         get_app_blocker_backend().setup_icon_theme()
 
-        self.addAppsButton.setIcon(FluentIcon.VPN)
+        self.addAppsButton.setIcon(FluentIcon.ADD)
 
         self.deleteAppButton.setIcon(FluentIcon.DELETE)
         self.deleteAppButton.setEnabled(False)
