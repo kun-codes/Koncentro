@@ -313,6 +313,18 @@ class MainWindow(KoncentroFluentWindow):
             logger.debug("App blocker setting changed, stopping app blocking")
             self.stop_app_blocking()
 
+    def handle_app_blocklist_change(self) -> None:
+        current_timer_state = self.pomodoro_interface.pomodoro_timer_obj.getTimerState()
+        is_timer_running = self.pomodoro_interface.pomodoro_timer_obj.pomodoro_timer.isActive()
+
+        if current_timer_state == TimerState.WORK and is_timer_running:
+            logger.debug("App blocklist changed during active work session, restarting blocking")
+            self.stop_app_blocking()
+            self.start_app_blocking()
+        else:
+            logger.debug("App blocklist changed, stopping app blocking")
+            self.stop_app_blocking()
+
     def handle_website_blocker_settings_change(self) -> None:
         """Handle changes to website blocker settings - restart blocking if currently in a work session"""
         current_timer_state = self.pomodoro_interface.pomodoro_timer_obj.getTimerState()
@@ -547,6 +559,8 @@ class MainWindow(KoncentroFluentWindow):
         workspace_specific_settings.enable_app_blocker.valueChanged.connect(
             lambda: self.handle_app_blocker_settings_change()
         )
+        self.app_blocker_interface.appListModel.rowsInserted.connect(lambda: self.handle_app_blocklist_change())
+        self.app_blocker_interface.appListModel.rowsRemoved.connect(lambda: self.handle_app_blocklist_change())
         self.stackedWidget.mousePressEvent = self.onStackedWidgetClicked
         # cache installed apps when switching to app blocker view as fetching installed apps takes time
         self.stackedWidget.currentChanged.connect(
