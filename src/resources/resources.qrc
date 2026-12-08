@@ -42,5 +42,7 @@
     <file>icons/minimize_to_system_tray_mac_black.svg</file>
     <file>icons/add_subtask_white.svg</file>
     <file>icons/add_subtask_black.svg</file>
+    <file>icons/app_blocker_view_white.svg</file>
+    <file>icons/app_blocker_view_black.svg</file>
   </qresource>
 </RCC>
