@@ -120,7 +120,7 @@ class SettingsView(QWidget, Ui_SettingsView):
         # App Blocker Settings
         self.app_blocker_settings_group = SettingCardGroup("App Blocker", self.scrollArea)
         self.enable_app_blocker_card = SwitchSettingCardSQL(
-            FluentIcon.VPN,
+            CustomFluentIcon.APP_BLOCKER_VIEW,
             "Enable App Blocker",
             "Enable app blocking",
             workspace_specific_settings.enable_app_blocker,

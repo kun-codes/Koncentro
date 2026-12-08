@@ -136,7 +136,7 @@ class MainWindow(KoncentroFluentWindow):
         self.addSubInterface(self.task_interface, CustomFluentIcon.TASKS_VIEW, "Tasks")
         self.addSubInterface(self.pomodoro_interface, FluentIcon.STOP_WATCH, "Pomodoro")
         self.addSubInterface(self.website_blocker_interface, CustomFluentIcon.WEBSITE_BLOCKER_VIEW, "Website Blocker")
-        self.addSubInterface(self.app_blocker_interface, FluentIcon.VPN, "App Blocker")
+        self.addSubInterface(self.app_blocker_interface, CustomFluentIcon.APP_BLOCKER_VIEW, "App Blocker")
 
         # Add sub interface at bottom
         self.navigationInterface.addItem(
