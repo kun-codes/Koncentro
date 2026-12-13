@@ -6,7 +6,7 @@ from qfluentwidgets import FluentIcon, InfoBar, InfoBarPosition, ToolTipFilter, 
 
 from app_blocker.appBlockerBackend import InstalledApp
 from app_blocker.appBlockerManager import InstalledAppsWorker
-from app_blocker.backendFactory import get_app_blocker_backend
+from app_blocker.backendFactory import get_app_blocker_backend, get_current_platform
 from models.appListModel import AppListModel
 from models.dbTables import BlocklistApp
 from models.workspaceLookup import WorkspaceLookup
@@ -108,6 +108,7 @@ class AppBlockerView(Ui_AppBlockView, QWidget):
                 workspace_id=current_workspace_id,
                 app_name=installed_app.app_name,
                 app_path=installed_app.target,
+                app_platform=get_current_platform(),
                 app_icon=installed_app.app_icon,
             )
             self.appListModel.add_app(blocklist_app)

@@ -25,6 +25,7 @@ from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import declarative_base, relationship
 from sqlalchemy.pool.base import _ConnectionRecord
 
+from app_blocker.constants import PlatformType
 from configPaths import db_path, settings_dir
 from constants import (
     DEFAULT_AUTOSTART_BREAK,
@@ -131,6 +132,7 @@ class BlocklistApp(Base):
     workspace_id = Column(Integer, ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
     app_name = Column(String, nullable=False)
     app_path = Column(String, nullable=False)
+    app_platform = Column(SQLEnum(PlatformType), nullable=False)
     app_icon = Column(IconType)
 
     workspace = relationship("Workspace", back_populates="blocklist_apps")

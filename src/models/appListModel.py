@@ -5,16 +5,25 @@ from PySide6.QtCore import QAbstractListModel, QModelIndex, Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QWidget
 
+from app_blocker.constants import PlatformType
 from models.dbTables import BlocklistApp
 from models.workspaceLookup import WorkspaceLookup
 from utils.db_utils import get_session
 
 
 class AppItem:
-    def __init__(self, app_id: int, app_name: str, app_path: str, app_icon: Optional[QPixmap] = None) -> None:
+    def __init__(
+        self,
+        app_id: int,
+        app_name: str,
+        app_path: str,
+        app_platform: PlatformType,
+        app_icon: Optional[QPixmap] = None,
+    ) -> None:
         self.app_id = app_id
         self.app_name = app_name
         self.app_path = app_path
+        self.app_platform = app_platform
         self.app_icon = app_icon
 
 
@@ -46,7 +55,13 @@ class AppListModel(QAbstractListModel):
             )
 
             self.apps = [
-                AppItem(app_id=app.id, app_name=app.app_name, app_path=app.app_path, app_icon=app.app_icon)
+                AppItem(
+                    app_id=app.id,
+                    app_name=app.app_name,
+                    app_path=app.app_path,
+                    app_platform=app.app_platform,
+                    app_icon=app.app_icon,
+                )
                 for app in apps
             ]
 
@@ -84,7 +99,7 @@ class AppListModel(QAbstractListModel):
             # capture values inside the session: commit() expires attributes and
             # closing the session detaches the instance, so app.id etc. cannot be
             # accessed afterwards
-            new_item = AppItem(app.id, app.app_name, app.app_path, app.app_icon)
+            new_item = AppItem(app.id, app.app_name, app.app_path, app.app_platform, app.app_icon)
 
         lo = self._insertion_index(new_item.app_name)
         self.beginInsertRows(QModelIndex(), lo, lo)
@@ -117,10 +132,13 @@ class AppListModel(QAbstractListModel):
                 return
             app.app_name = new_app.app_name
             app.app_path = new_app.app_path
+            app.app_platform = new_app.app_platform
             app.app_icon = new_app.app_icon
             session.commit()
 
-        updated_item = AppItem(old_item.app_id, new_app.app_name, new_app.app_path, new_app.app_icon)
+        updated_item = AppItem(
+            old_item.app_id, new_app.app_name, new_app.app_path, new_app.app_platform, new_app.app_icon
+        )
 
         # if the app name is unchanged then just update in place and AppList will repaint the row
         if updated_item.app_name.casefold() == old_item.app_name.casefold():

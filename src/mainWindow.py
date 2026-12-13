@@ -18,6 +18,7 @@ from qfluentwidgets import (
 )
 
 from app_blocker.appBlockerManager import AppBlockerManager
+from app_blocker.backendFactory import get_current_platform
 from configPaths import settings_dir
 from configValues import ConfigValues
 from constants import (
@@ -294,7 +295,10 @@ class MainWindow(KoncentroFluentWindow):
 
         logger.debug("Starting app blocking")
 
-        targets = {app.app_path for app in self.app_blocker_interface.appListModel.apps}
+        current_platform = get_current_platform()
+        targets = {
+            app.app_path for app in self.app_blocker_interface.appListModel.apps if app.app_platform == current_platform
+        }
         self.app_blocker_manager.start_blocking(targets)
 
     def stop_app_blocking(self) -> None:
