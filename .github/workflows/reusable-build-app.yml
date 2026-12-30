@@ -161,6 +161,10 @@ jobs:
                     brew remove --force --ignore-dependencies openssl@3
                     brew cleanup openssl@3
 
+            -   name: Build app-rummage wrapper (Linux)
+                if: matrix.os == 'ubuntu-22.04' || matrix.os == 'ubuntu-24.04-arm'
+                run: dev/build-app-rummage.sh
+
             -   name: Generate Python RC files
                 shell: bash
                 run: |
@@ -196,6 +200,7 @@ jobs:
                         ./src/website_blocker/block.py=./website_blocker/block.py
                         ./src/website_blocker/constants.py=./website_blocker/constants.py
                         ${{ (matrix.os == 'windows-latest') && './mitmdump.exe=./mitmdump.exe' || './mitmdump=./mitmdump' }}
+                        ${{ (matrix.os == 'ubuntu-22.04' || matrix.os == 'ubuntu-24.04-arm') && './app-rummage-wrapper=./app-rummage-wrapper' || '' }}
                         ./alembic.ini=./alembic.ini
                         ./src/migrations/*.py=./src/migrations/
                         ./src/migrations/versions/*.py=./src/migrations/versions/
