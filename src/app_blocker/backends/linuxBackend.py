@@ -5,19 +5,22 @@ from os.path import realpath
 from pathlib import Path
 from typing import Callable, Optional
 
-import app_rummage_py
 import psutil
 from loguru import logger
 from PySide6.QtGui import QIcon
 from xdg import xdg_data_dirs, xdg_data_home
 
 from app_blocker.appBlockerBackend import AppBlockerBackend, AppKind, InstalledApp
+from app_blocker.backends.appRummage import AppRummage
 from utils.checkFlatpakSandbox import is_flatpak_sandbox
 
 
 class LinuxAppBlockerBackend(AppBlockerBackend):
     FLATPAK_PREFIX = "flatpak:"
     SNAP_PREFIX = "snap:"
+
+    def __init__(self) -> None:
+        self._app_rummage = AppRummage()
 
     def setup_icon_theme(self) -> None:
         search_paths = list(
@@ -39,7 +42,7 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
         # the desktop file index is built once here and shared read-only by the native and flatpak
         # sources; one listing per applications dir beats per-id exists() probing
         desktop_files = self._desktop_files_by_id()
-        native_names = app_rummage_py.installed()
+        native_names = self._app_rummage.installed()
         # the appimage Exec paths are parsed once. The natives source skips these ids and the
         # appimage source lists them
         appimage_execs = self._appimage_execs_by_id(native_names, desktop_files)
@@ -55,7 +58,7 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
 
         hits: list[tuple[str, int]] = []
         if native_ids:
-            hits += self._running_natives(native_ids)
+            hits += [(app_id, pid) for app_id, pids in self._app_rummage.running(native_ids).items() for pid in pids]
         if paths:
             hits += self._running_by_path(paths)
         if appimage_paths:
@@ -112,13 +115,6 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
                 native_ids.add(target)
 
         return native_ids, paths, flatpak_ids, snap_names, appimage_paths, exe_paths
-
-    def _running_natives(self, native_ids: set[str]) -> list[tuple[str, int]]:
-        hits: list[tuple[str, int]] = []
-        for app in app_rummage_py.running():
-            if app["id"] in native_ids:
-                hits += [(app["id"], pid) for pid in app["pids"]]
-        return hits
 
     def _running_by_path(self, paths: set[str]) -> list[tuple[str, int]]:
         # /pro/<pid>/exe reports the path after resolving all the symlinks but our blocklist may have the path with
