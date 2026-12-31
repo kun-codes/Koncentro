@@ -41,7 +41,7 @@ class AppRummage:
 
         return [str(Path(__file__).resolve().parents[3] / BINARY_NAME)]
 
-    def _request(self, payload: dict) -> dict:
+    def request(self, payload: dict) -> dict:
         command = self._command()
         if not command:
             return {}
@@ -60,9 +60,9 @@ class AppRummage:
             return {}
 
     def installed(self) -> dict[str, str]:
-        return self._request({"request": "installed-natives"}).get("apps", {})
+        return self.request({"request": "installed-natives"}).get("apps", {})
 
     def running(self, native_ids: set[str]) -> dict[str, list[int]]:
         if not native_ids:
             return {}
-        return self._request({"request": "running-natives", "natives": sorted(native_ids)}).get("natives", {})
+        return self.request({"request": "running-natives", "natives": sorted(native_ids)}).get("natives", {})

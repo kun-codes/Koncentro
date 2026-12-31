@@ -12,6 +12,7 @@ from xdg import xdg_data_dirs, xdg_data_home
 
 from app_blocker.appBlockerBackend import AppBlockerBackend, AppKind, InstalledApp
 from app_blocker.backends.appRummage import AppRummage
+from constants import FLATPAK_APP_ID
 from utils.checkFlatpakSandbox import is_flatpak_sandbox
 
 
@@ -54,6 +55,18 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
         ]
 
     def find_blocked_pids(self, targets: set[str]) -> list[tuple[str, int]]:
+        if is_flatpak_sandbox():
+            response = self._app_rummage.request(
+                {
+                    "request": "blocked-pids",
+                    "targets": sorted(targets),
+                    "own_app_id": FLATPAK_APP_ID,
+                }
+            )
+            if response.get("response") != "blocked-pids":
+                return []
+            return [(target, pid) for target, pid in response.get("hits", [])]
+
         native_ids, paths, flatpak_ids, snap_names, appimage_paths, exe_paths = self._group_targets(targets)
 
         hits: list[tuple[str, int]] = []
@@ -77,6 +90,12 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
         return [(target, pid) for target, pid in hits if pid != os.getpid()]
 
     def terminate_pid(self, pid: int) -> None:
+        if is_flatpak_sandbox():
+            response = self._app_rummage.request({"request": "terminate", "pid": pid})
+            if response.get("error") == "no_permission":
+                logger.warning(f"app blocking: no permission to signal pid {pid}")
+            return
+
         try:
             os.kill(pid, signal.SIGTERM)
         except ProcessLookupError:
@@ -366,9 +385,12 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
         return apps
 
     def _installed_snaps(self) -> list[InstalledApp]:
+        command = ["snap", "list"]
+        if is_flatpak_sandbox():
+            command = ["flatpak-spawn", "--host", *command]
         try:
             out = subprocess.run(
-                ["snap", "list"],
+                command,
                 capture_output=True,
                 text=True,
                 check=True,
