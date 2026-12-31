@@ -17,6 +17,7 @@ class ConfigValues:
     HAS_COMPLETED_WEBSITE_BLOCKER_VIEW_TUTORIAL = app_settings.get(
         app_settings.has_completed_website_blocker_view_tutorial
     )
+    HAS_COMPLETED_APP_BLOCKER_VIEW_TUTORIAL = app_settings.get(app_settings.has_completed_app_blocker_view_tutorial)
     HAS_COMPLETED_WORKSPACE_MANAGER_DIALOG_TUTORIAL = app_settings.get(
         app_settings.has_completed_workspace_manager_dialog_tutorial
     )
