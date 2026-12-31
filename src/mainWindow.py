@@ -41,6 +41,7 @@ from prefabs.koncentroFluentWindow import KoncentroFluentWindow
 from prefabs.systemTray import SystemTray
 from prefabs.taskListItemDelegate import TaskListItemDelegate
 from resources import logos_rc
+from tutorial.appBlockerInterfaceTutorial import AppBlockerInterfaceTutorial
 from tutorial.pomodoroInterfaceTutorial import PomodoroInterfaceTutorial
 from tutorial.taskInterfaceTutorial import TaskInterfaceTutorial
 from tutorial.websiteBlockerInterfaceTutorial import WebsiteBlockerInterfaceTutorial
@@ -723,6 +724,14 @@ class MainWindow(KoncentroFluentWindow):
             )
             self.websiteBlockerInterfaceTutorial.start()
 
+        if (
+            not ConfigValues.HAS_COMPLETED_APP_BLOCKER_VIEW_TUTORIAL
+            and self.isSafeToShowTutorial
+            and index == InterfaceType.APP_BLOCKER_INTERFACE.value
+        ):
+            self.appBlockerInterfaceTutorial = AppBlockerInterfaceTutorial(self, InterfaceType.APP_BLOCKER_INTERFACE)
+            self.appBlockerInterfaceTutorial.start()
+
     def showWorkspaceManagerTutorial(self) -> None:
         self.isSafeToShowTutorial = True
 
@@ -1059,6 +1068,7 @@ class MainWindow(KoncentroFluentWindow):
         self.switchToTaskInterfaceShortcut.setEnabled(False)
         self.switchToPomodoroInterfaceShortcut.setEnabled(False)
         self.switchToWebsiteBlockerInterfaceShortcut.setEnabled(False)
+        self.switchToAppBlockerInterfaceShortcut.setEnabled(False)
         self.switchToSettingsInterfaceShortcut.setEnabled(False)
         self.openManageWorkspacesDialogShortcut.setEnabled(False)
         self.goBackShortcut.setEnabled(False)
@@ -1067,6 +1077,7 @@ class MainWindow(KoncentroFluentWindow):
         self.switchToTaskInterfaceShortcut.setEnabled(True)
         self.switchToPomodoroInterfaceShortcut.setEnabled(True)
         self.switchToWebsiteBlockerInterfaceShortcut.setEnabled(True)
+        self.switchToAppBlockerInterfaceShortcut.setEnabled(True)
         self.switchToSettingsInterfaceShortcut.setEnabled(True)
         self.openManageWorkspacesDialogShortcut.setEnabled(True)
         self.goBackShortcut.setEnabled(True)
