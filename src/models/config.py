@@ -67,6 +67,9 @@ class AppSettings(QConfig):
     has_completed_workspace_manager_dialog_tutorial = ConfigItem(
         "AppSettings", "HasCompletedWorkspaceManagerDialogTutorial", False, BoolValidator()
     )
+    has_completed_app_blocker_view_tutorial = ConfigItem(
+        "AppSettings", "HasCompletedAppBlockerViewTutorial", False, BoolValidator()
+    )
     mica_enabled = ConfigItem("MainWindow", "MicaEnabled", isWin11(), BoolValidator())
     should_minimize_to_tray = ConfigItem("MainWindow", "ShouldMinimizeToTray", False, BoolValidator())
 
