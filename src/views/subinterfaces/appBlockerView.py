@@ -1,3 +1,5 @@
+from typing import Optional
+
 from loguru import logger
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QShortcut
@@ -42,6 +44,7 @@ class AppBlockerView(Ui_AppBlockView, QWidget):
 
         self.installedApps = []
         self.installedAppsWorker: InstalledAppsWorker | None = None
+        self.blockAppDialog: Optional[BlockAppDialog] = None
 
     def fetchInstalledApps(self) -> None:
         # only run one worker at once
@@ -98,12 +101,12 @@ class AppBlockerView(Ui_AppBlockView, QWidget):
             return
 
         blocked_targets = {app.app_path for app in self.appListModel.apps}
-        dialog = BlockAppDialog(blocked_targets, self.installedApps, self.window())
+        self.blockAppDialog = BlockAppDialog(blocked_targets, self.installedApps, self.window())
 
-        if not dialog.exec():
+        if not self.blockAppDialog.exec():
             return
 
-        for installed_app in dialog.selected_apps():
+        for installed_app in self.blockAppDialog.selected_apps():
             blocklist_app = BlocklistApp(
                 workspace_id=current_workspace_id,
                 app_name=installed_app.app_name,
@@ -113,7 +116,7 @@ class AppBlockerView(Ui_AppBlockView, QWidget):
             )
             self.appListModel.add_app(blocklist_app)
 
-        added_count = len(dialog.selected_apps())
+        added_count = len(self.blockAppDialog.selected_apps())
         if added_count:
             InfoBar.success(
                 "App added" if added_count == 1 else "Apps added",
