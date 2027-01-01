@@ -9,6 +9,7 @@ from qfluentwidgets.common.font import getFont
 
 from app_blocker.appBlockerBackend import AppKind, InstalledApp
 from models.appPickerListModel import AppPickerListModel, AppPickerModelItem
+from prefabs.customFluentIcon import CustomFluentIcon
 
 
 class AppPickerItemDelegate(ListItemDelegate):
@@ -102,12 +103,6 @@ class AppPickerItemDelegate(ListItemDelegate):
         if app.app_icon is not None:
             app.app_qicon.paint(painter, icon_rect)
         else:
-            # draw a rounded placeholder with an application icon when the app has no icon
-            c = 255 if isDarkTheme() else 0
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor(c, c, c, 9))
-            painter.drawRoundedRect(icon_rect, 6, 6)
-
             placeholder_size = 20
             placeholder_rect = QRect(
                 icon_rect.center().x() - placeholder_size // 2,
@@ -115,7 +110,7 @@ class AppPickerItemDelegate(ListItemDelegate):
                 placeholder_size,
                 placeholder_size,
             )
-            drawIcon(FluentIcon.VPN, painter, placeholder_rect)
+            drawIcon(CustomFluentIcon.GENERIC_APPLICATION, painter, placeholder_rect)
         painter.restore()
 
     def _paintText(
