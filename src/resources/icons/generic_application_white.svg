@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="48"
+   height="48"
+   viewBox="0 0 48 48"
+   version="1.1"
+   id="svg2"
+   sodipodi:docname="generic_application_white.svg"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs2" />
+  <sodipodi:namedview
+     id="namedview2"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="true"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="9.7255969"
+     inkscape:cx="-7.711609"
+     inkscape:cy="40.408831"
+     inkscape:window-width="1920"
+     inkscape:window-height="1008"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg2" />
+  <g
+     id="g2"
+     transform="matrix(3.1969131,0,0,3.1969131,-9.5907395,-6.4124504)">
+    <path
+       fill="#ffffff"
+       d="M 4.5,17 A 1.5,1.5 0 0 1 3.007,15.645 L 3,15.501 v -11 A 1.5,1.5 0 0 1 4.356,3.008 L 4.5,3 H 9 a 1.5,1.5 0 0 1 1.493,1.355 L 10.5,4.5 v 0.254 l 2.189,-2.269 a 1.5,1.5 0 0 1 2.007,-0.138 l 0.116,0.101 2.757,2.725 A 1.5,1.5 0 0 1 17.68,7.184 L 17.577,7.3 15.266,9.5 H 15.5 a 1.5,1.5 0 0 1 1.493,1.356 L 17,11 v 4.5 a 1.5,1.5 0 0 1 -1.355,1.493 L 15.5,17 Z m 5,-6.5 H 4 v 5 a 0.5,0.5 0 0 0 0.326,0.47 l 0.084,0.023 0.09,0.008 h 5 z m 6,0 h -5 V 16 h 5 a 0.5,0.5 0 0 0 0.492,-0.41 L 16,15.5 V 11 a 0.5,0.5 0 0 0 -0.41,-0.491 z m -5,-2.79 V 9.5 h 1.79 z M 9,4 H 4.5 A 0.5,0.5 0 0 0 4.008,4.411 L 4,4.501 v 5 h 5.5 v -5 A 0.5,0.5 0 0 0 9.174,4.032 L 9.09,4.01 Z M 14.122,3.174 A 0.5,0.5 0 0 0 13.477,3.121 l -0.068,0.06 -2.616,2.713 a 0.5,0.5 0 0 0 -0.057,0.623 l 0.063,0.078 2.616,2.615 a 0.5,0.5 0 0 0 0.62,0.07 L 14.113,9.219 16.871,6.592 A 0.5,0.5 0 0 0 16.925,5.954 L 16.866,5.885 Z"
+       id="path2" />
+  </g>
+</svg>

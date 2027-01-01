@@ -242,6 +242,9 @@ fabric.properties
 /mitmdump
 /mitmdump.exe
 
+# Exclude generated native app-rummage binaries
+/app-rummage-wrapper
+
 # Exlclude ruff.xml
 .idea/ruff.xml
 

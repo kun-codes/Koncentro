@@ -2,17 +2,36 @@ from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 from sqlite3 import Connection as SQLiteConnection
+from typing import Optional
 
-from sqlalchemy import URL, Boolean, Column, DateTime, Engine, ForeignKey, Integer, String, create_engine, event
+from PySide6.QtCore import QBuffer, QIODevice
+from PySide6.QtGui import QPixmap
+from sqlalchemy import (
+    URL,
+    Boolean,
+    Column,
+    DateTime,
+    Dialect,
+    Engine,
+    ForeignKey,
+    Integer,
+    LargeBinary,
+    String,
+    TypeDecorator,
+    create_engine,
+    event,
+)
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import declarative_base, relationship
 from sqlalchemy.pool.base import _ConnectionRecord
 
+from app_blocker.constants import PlatformType
 from configPaths import db_path, settings_dir
 from constants import (
     DEFAULT_AUTOSTART_BREAK,
     DEFAULT_AUTOSTART_WORK,
     DEFAULT_BREAK_DURATION,
+    DEFAULT_ENABLE_APP_BLOCKER,
     DEFAULT_ENABLE_WEBSITE_BLOCKER,
     DEFAULT_LONG_BREAK_DURATION,
     DEFAULT_WORK_DURATION,
@@ -47,6 +66,26 @@ def set_sqlite_pragma(dbapi_connection: SQLiteConnection, connection_record: _Co
 class TaskType(Enum):
     TODO = "TODO"
     COMPLETED = "COMPLETED"
+
+
+class IconType(TypeDecorator[QPixmap]):
+    impl = LargeBinary
+    cache_ok = True
+
+    def process_bind_param(self, value: Optional[QPixmap], dialect: Dialect) -> Optional[bytes]:
+        if value is None:
+            return None
+        buffer = QBuffer()
+        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+        value.save(buffer, "PNG")
+        return bytes(buffer.data())
+
+    def process_result_value(self, value: Optional[bytes], dialect: Dialect) -> Optional[QPixmap]:
+        if value is None:
+            return None
+        pixmap = QPixmap()
+        pixmap.loadFromData(value)
+        return pixmap
 
 
 class Version(Base):
@@ -86,6 +125,19 @@ class Task(Base):
     workspace = relationship("Workspace", back_populates="tasks")
 
 
+class BlocklistApp(Base):
+    __tablename__ = "blocklist_apps"
+
+    id = Column(Integer, primary_key=True)
+    workspace_id = Column(Integer, ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    app_name = Column(String, nullable=False)
+    app_path = Column(String, nullable=False)
+    app_platform = Column(SQLEnum(PlatformType), nullable=False)
+    app_icon = Column(IconType)
+
+    workspace = relationship("Workspace", back_populates="blocklist_apps")
+
+
 class Workspace(Base):
     """
     Represents a table named "workspaces" in the database
@@ -102,6 +154,7 @@ class Workspace(Base):
     autostart_work = Column(Boolean, default=DEFAULT_AUTOSTART_WORK)
     autostart_break = Column(Boolean, default=DEFAULT_AUTOSTART_BREAK)
     enable_website_blocker = Column(Boolean, default=DEFAULT_ENABLE_WEBSITE_BLOCKER)
+    enable_app_blocker = Column(Boolean, default=DEFAULT_ENABLE_APP_BLOCKER)
     website_block_type = Column(SQLEnum(WebsiteBlockType), default=WebsiteBlockType.BLOCKLIST)
 
     blocklist_urls = relationship("BlocklistURL", back_populates="workspace", cascade="all, delete-orphan")
@@ -114,6 +167,8 @@ class Workspace(Base):
     )
 
     tasks = relationship("Task", back_populates="workspace", cascade="all, delete-orphan")
+
+    blocklist_apps = relationship("BlocklistApp", back_populates="workspace", cascade="all, delete-orphan")
 
 
 class CurrentWorkspace(Base):

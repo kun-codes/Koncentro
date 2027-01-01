@@ -7,6 +7,7 @@ from constants import (
     DEFAULT_AUTOSTART_BREAK,
     DEFAULT_AUTOSTART_WORK,
     DEFAULT_BREAK_DURATION,
+    DEFAULT_ENABLE_APP_BLOCKER,
     DEFAULT_ENABLE_WEBSITE_BLOCKER,
     DEFAULT_LONG_BREAK_DURATION,
     DEFAULT_WORK_DURATION,
@@ -43,6 +44,9 @@ class WorkspaceSettings(QConfigSQL):
     enable_website_blocker = ConfigItemSQL(
         Workspace, Workspace.enable_website_blocker, DEFAULT_ENABLE_WEBSITE_BLOCKER, BoolValidator()
     )
+    enable_app_blocker = ConfigItemSQL(
+        Workspace, Workspace.enable_app_blocker, DEFAULT_ENABLE_APP_BLOCKER, BoolValidator()
+    )
 
 
 class AppSettings(QConfig):
@@ -62,6 +66,9 @@ class AppSettings(QConfig):
     )
     has_completed_workspace_manager_dialog_tutorial = ConfigItem(
         "AppSettings", "HasCompletedWorkspaceManagerDialogTutorial", False, BoolValidator()
+    )
+    has_completed_app_blocker_view_tutorial = ConfigItem(
+        "AppSettings", "HasCompletedAppBlockerViewTutorial", False, BoolValidator()
     )
     mica_enabled = ConfigItem("MainWindow", "MicaEnabled", isWin11(), BoolValidator())
     should_minimize_to_tray = ConfigItem("MainWindow", "ShouldMinimizeToTray", False, BoolValidator())

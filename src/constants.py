@@ -14,6 +14,7 @@ DEFAULT_WORK_INTERVALS = 2
 DEFAULT_AUTOSTART_WORK = True
 DEFAULT_AUTOSTART_BREAK = True
 DEFAULT_ENABLE_WEBSITE_BLOCKER = True
+DEFAULT_ENABLE_APP_BLOCKER = True
 
 APPLICATION_UID = "com.bishwasaha.koncentro"
 
@@ -69,7 +70,8 @@ class InterfaceType(Enum):
     TASK_INTERFACE = 0
     POMODORO_INTERFACE = 1
     WEBSITE_BLOCKER_INTERFACE = 2
-    SETTINGS_INTERFACE = 3
+    APP_BLOCKER_INTERFACE = 3
+    SETTINGS_INTERFACE = 4
 
     DIALOG = -1
 
@@ -81,6 +83,7 @@ class NavPanelButtonPosition(Enum):
     TASK_INTERFACE = (0, 2)
     POMODORO_INTERFACE = (0, 3)
     WEBSITE_BLOCKER_INTERFACE = (0, 4)
+    APP_BLOCKER_INTERFACE = (0, 5)
 
     # 1 = Scroll Layout of Panel of Navigation Panel
 
