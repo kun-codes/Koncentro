@@ -12,6 +12,7 @@ from xdg import xdg_data_dirs, xdg_data_home
 
 from app_blocker.appBlockerBackend import AppBlockerBackend, AppKind, InstalledApp
 from app_blocker.backends.appRummage import AppRummage
+from app_blocker.utils.containsCustomProtocol import contains_custom_protocol
 from constants import FLATPAK_APP_ID
 from utils.checkFlatpakSandbox import is_flatpak_sandbox
 
@@ -43,7 +44,11 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
         # the desktop file index is built once here and shared read-only by the native and flatpak
         # sources; one listing per applications dir beats per-id exists() probing
         desktop_files = self._desktop_files_by_id()
-        native_names = self._app_rummage.installed()
+        native_names = {
+            desktop_id: name
+            for desktop_id, name in self._app_rummage.installed().items()
+            if not self._is_custom_protocol_desktop_file(desktop_files.get(f"{desktop_id}.desktop"))
+        }
         # the appimage Exec paths are parsed once. The natives source skips these ids and the
         # appimage source lists them
         appimage_execs = self._appimage_execs_by_id(native_names, desktop_files)
@@ -53,6 +58,27 @@ class LinuxAppBlockerBackend(AppBlockerBackend):
             lambda: self._installed_flatpaks(desktop_files),
             self._installed_snaps,
         ]
+
+    def _is_custom_protocol_desktop_file(self, desktop_file: Optional[Path]) -> bool:
+        if desktop_file is None:
+            return False
+
+        in_main_section = True
+        try:
+            with open(desktop_file, encoding="utf-8", errors="replace") as fh:
+                for line in fh:
+                    stripped = line.strip()
+                    if stripped.startswith("["):
+                        in_main_section = stripped == "[Desktop Entry]"
+                        continue
+                    if not in_main_section or "=" not in stripped:
+                        continue
+                    key, value = stripped.split("=", 1)
+                    if key.strip() == "Exec" and contains_custom_protocol(value):
+                        return True
+        except OSError:
+            return False
+        return False
 
     def find_blocked_pids(self, targets: set[str]) -> list[tuple[str, int]]:
         if is_flatpak_sandbox():

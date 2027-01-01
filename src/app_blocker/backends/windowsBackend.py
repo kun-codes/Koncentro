@@ -14,6 +14,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QFileIconProvider
 
 from app_blocker.appBlockerBackend import AppBlockerBackend, AppKind, InstalledApp
+from app_blocker.utils.containsCustomProtocol import contains_custom_protocol
 
 # \WindowsApps package folders are named after the package full name: `Name_<version>_<arch>__<publisherHash>`
 # https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/package-identity-overview#package-full-name
@@ -163,6 +164,7 @@ class WindowsAppBlockerBackend(AppBlockerBackend):
             if not root.is_dir():
                 continue
             for dirpath, _dirnames, filenames in os.walk(root):
+                # internet .url shortcuts are protocol launchers and not native exe targets so are not included
                 shortcuts += [Path(dirpath) / f for f in filenames if f.casefold().endswith(".lnk")]
         return shortcuts
 
@@ -174,6 +176,10 @@ class WindowsAppBlockerBackend(AppBlockerBackend):
             lnk = pylnk3.parse(str(shortcut))
         except Exception:  # noqa: BLE001 pylnk3 raises assorted errors on malformed files
             return self._scan_utf16_for_target(shortcut)
+
+        # A protocol URL in the target or arguments identifies a launcher, not an enumerable exe app.
+        if contains_custom_protocol(f"{lnk.path or ''} {getattr(lnk, 'arguments', '') or ''}"):
+            return None
 
         candidates = [lnk.path or "", self._shortcut_icon(lnk)]
         if lnk.relative_path:
