@@ -44,5 +44,7 @@
     <file>icons/add_subtask_black.svg</file>
     <file>icons/app_blocker_view_white.svg</file>
     <file>icons/app_blocker_view_black.svg</file>
+    <file>icons/generic_application_white.svg</file>
+    <file>icons/generic_application_black.svg</file>
   </qresource>
 </RCC>

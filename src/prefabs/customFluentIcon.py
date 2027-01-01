@@ -30,6 +30,7 @@ class CustomFluentIcon(FluentIconBase, Enum):
     MINIMIZE_TO_SYSTEM_TRAY_MAC = "minimize_to_system_tray_mac"
     ADD_SUBTASK = "add_subtask"
     APP_BLOCKER_VIEW = "app_blocker_view"
+    GENERIC_APPLICATION = "generic_application"
 
     def path(self, theme: Theme = Theme.AUTO) -> str:
         # getIconColor() return "white" or "black" according to current theme
