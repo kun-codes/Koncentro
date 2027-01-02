@@ -778,16 +778,16 @@ class MainWindow(KoncentroFluentWindow):
         first_run_dotfile_path = settings_dir_path.joinpath(FIRST_RUN_DOTFILE_NAME)
 
         if not first_run_dotfile_path.exists():
-            logger.debug("First run detected")
-
-            # create the first run dotfile
-            first_run_dotfile_path.touch()
-
+            logger.debug("First run detected, setup has not completed")
             return True
 
-            # self.setupMitmproxy()
-
         return False
+
+    def onSetupCompleted(self) -> None:
+        # the presence of the file means that the setup is completed
+        first_run_dotfile_path = Path(settings_dir).joinpath(FIRST_RUN_DOTFILE_NAME)
+        first_run_dotfile_path.touch()
+        self.is_first_run = False
 
     def preSetupMitmproxy(self, setup_first_time: bool = True) -> None:
         self.checkInternetWorker = CheckInternetWorker()
@@ -811,14 +811,10 @@ class MainWindow(KoncentroFluentWindow):
             self.notHasInternetDialog = MessageBox("No Internet Connection Detected", contentText, self.window())
             self.notHasInternetDialog.cancelButton.hide()
             if setup_first_time:
-                self.notHasInternetDialog.yesButton.clicked.connect(
-                    self.onSetupAppConfirmationDialogRejected
-                )  # this is
-            # equivalent to clicking the cancel button to setting up mitmproxy
+                self.notHasInternetDialog.yesButton.clicked.connect(self.onSetupAppConfirmationDialogRejected)
             else:
-                self.notHasInternetDialog.yesButton.clicked.connect(self.notHasInternetDialog.close)  # close the dialog
-                # when activated from settings interface, will not delete first run dotfile used to check if app
-                # is running for the first time
+                self.notHasInternetDialog.yesButton.clicked.connect(self.notHasInternetDialog.close)
+                # closing this dialog does not mark setup as completed
 
             self.notHasInternetDialog.show()
             return
@@ -828,6 +824,7 @@ class MainWindow(KoncentroFluentWindow):
             self.setupAppConfirmationDialog = PreSetupConfirmationDialog(parent=self.window())
 
             # setupAppDialog is a modal dialog, so it will block the main window until it is closed
+            self.setupAppConfirmationDialog.accepted.connect(self.onSetupCompleted)
             self.setupAppConfirmationDialog.accepted.connect(
                 lambda: self.handleUpdates() if ConfigValues.CHECK_FOR_UPDATES_ON_START else None
             )
@@ -837,14 +834,14 @@ class MainWindow(KoncentroFluentWindow):
         else:
             self.setupAppDialog = SetupAppDialog(self.window(), False)  # skip setupAppConfirmationDialog as user
             # gave permission already
+            self.setupAppDialog.accepted.connect(self.onSetupCompleted)
             # using singleShot to ensure dialog is shown after main window is shown
             QTimer.singleShot(0, self.setupAppDialog.show)
 
     def onSetupAppConfirmationDialogRejected(self) -> None:
-        # delete the first run file so that the setup dialog is shown again when the app is started next time
-        settings_dir_path = Path(settings_dir)
-        first_run_dotfile_path = settings_dir_path.joinpath(FIRST_RUN_DOTFILE_NAME)
-
+        # a rejected first time setup must remain incomplete, including markers left by older versions
+        # TODO: remove it after a few versions. Current latest version is v1.1.0
+        first_run_dotfile_path = Path(settings_dir).joinpath(FIRST_RUN_DOTFILE_NAME)
         if first_run_dotfile_path.exists():
             first_run_dotfile_path.unlink()
 
