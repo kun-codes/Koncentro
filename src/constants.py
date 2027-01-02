@@ -18,7 +18,7 @@ DEFAULT_ENABLE_APP_BLOCKER = True
 
 APPLICATION_UID = "com.bishwasaha.koncentro"
 
-# for dotfile to detect if its the first time the app is run
+# created after the setup is completed. if absent setup will be offered again
 FIRST_RUN_DOTFILE_NAME = ".first_run"
 
 UPDATE_CHECK_URL = "https://api.github.com/repos/kun-codes/koncentro/releases/latest"
